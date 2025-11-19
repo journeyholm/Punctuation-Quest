@@ -27,13 +27,15 @@
             color: var(--ui-text);
             font-family: var(--font-sans);
             display: flex;
-            justify-content: center;
-            align-items: flex-start; 
+            flex-direction: column; /* Ensure vertical stacking */
+            justify-content: flex-start; /* Start content at the top */
+            align-items: center; /* Center horizontally */
             min-height: 100vh;
             margin: 0;
             padding: 1rem;
             box-sizing: border-box;
             overflow-y: auto; 
+            -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
         }
 
         /* Game Container */
@@ -45,6 +47,9 @@
             width: 100%;
             max-width: 1000px;
             margin-bottom: 2rem; 
+            /* Ensure container doesn't overflow horizontally but allows vertical scroll */
+            max-height: none; 
+            overflow-y: visible;
         }
 
         #canvas-wrapper {
@@ -364,16 +369,26 @@
             align-items: center;
             gap: 0.5rem;
             margin-top: 1rem;
-            padding-bottom: 150px; /* Increased padding to ensure scrollable access */
+            padding-bottom: 350px; /* Even MORE padding to ensure scrollable access */
+            width: 100%;
+            /* Ensure controls stay within view when scrolling */
+            position: relative; 
+            z-index: 10;
         }
 
         @media (max-width: 768px) {
             body {
                 height: auto;
                 padding: 0.5rem;
+                display: block; /* Allow normal document flow on mobile */
+                overflow-y: auto;
             }
             #game-container {
                 flex-direction: column;
+                height: auto;
+                min-height: 100vh;
+                /* Ensure container grows with content */
+                margin-bottom: 50px; 
             }
             #mobile-controls {
                 display: flex;
@@ -1142,8 +1157,6 @@ const UI = {
         document.querySelectorAll('.modal').forEach(m => m.classList.remove('visible'));
     },
     updateUI: () => {
-        if (gameState.player.level === 'boss') return;
-
         const elapsed = Date.now() - gameState.startTime;
         const seconds = Math.floor(elapsed / 1000) % 60;
         const minutes = Math.floor(elapsed / (1000 * 60));
@@ -1156,75 +1169,9 @@ const UI = {
     },
     checkWinCondition: () => {
         if (gameState.completedQuizzes.length >= 12) {
-             // UI.winGame(); - REMOVE THIS from here
-             // Instead of winning immediately on touch, start the boss battle
-             Game.startBossBattle(); 
-        } else {
-             UI.showInfo(`The Door of Expression is sealed. You need to pass all 12 quizzes. You have only completed ${gameState.completedQuizzes.length}.`);
-        }
-    },
-    startMasterPuzzle: () => {
-        const puzzle = DATABASE.masterPuzzle;
-        const container = document.getElementById('master-puzzle-text');
-        container.innerHTML = '';
-        
-        let solutionIndex = 0;
-        const puzzleString = `Grammarlin's final taunt lies before you _,_ a scrambled mess. _"_ Wow _!_ What a journey it _'_ s been _,_ _"_ he sneered _._ _"_ You may have collected all the keys _,_ a so called great achievement _,_ but can you handle this _--_ a true test of a punctuation master _?_ I _,_ a master of mayhem _,_ doubt it _._ _"_`;
-        
-        const parts = puzzleString.split(/(_._|--)/g).filter(p => p);
-
-        parts.forEach(part => {
-            if (part.startsWith('_') || part === '--') {
-                 
-                const select = document.createElement('select');
-                select.className = 'puzzle-input';
-                select.dataset.index = solutionIndex;
-
-                const currentOptions = [...DATABASE.masterPuzzle.options[solutionIndex]];
-                 for (let i = currentOptions.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [currentOptions[i], currentOptions[j]] = [currentOptions[j], currentOptions[i]];
-                }
-                
-                let optionsHtml = `<option value="">_</option>`;
-                currentOptions.forEach(p => {
-                    optionsHtml += `<option value="${p}">${p}</option>`;
-                });
-                select.innerHTML = optionsHtml;
-                container.appendChild(select);
-                solutionIndex++;
-            } else {
-                 container.appendChild(document.createTextNode(part));
-            }
-        });
-    },
-    submitMasterPuzzle: () => {
-        const inputs = document.querySelectorAll('#master-puzzle-modal .puzzle-input');
-        const solution = DATABASE.masterPuzzle.solution;
-        const errorMessage = document.getElementById('puzzle-error-message');
-        let allCorrect = true;
-
-        inputs.forEach((input, index) => {
-            if (input.value === solution[index]) {
-                input.classList.remove('incorrect');
-            } else {
-                input.classList.add('incorrect');
-                allCorrect = false;
-            }
-        });
-
-        if (allCorrect) {
-            errorMessage.textContent = '';
-            if (gameState.failedQuizzes.length === 0) {
-                 gameState.failedQuizzes.push('master_puzzle_passed_first_try'); 
-            }
-            gameState.masterPuzzleCompleted = true;
             UI.winGame();
         } else {
-            if (!gameState.failedQuizzes.includes('master_puzzle_failed')) {
-                gameState.failedQuizzes.push('master_puzzle_failed');
-            }
-            errorMessage.textContent = "Not quite! Grammarlin's chaos still lingers. Check the highlighted marks and try again!";
+             UI.showInfo(`The Door of Expression is sealed. You need to pass all 12 quizzes. You have only completed ${gameState.completedQuizzes.length}.`);
         }
     },
     winGame: () => {
@@ -1249,7 +1196,6 @@ const UI = {
 
         finalScore = Math.max(Math.round(finalScore), 0);
         gameState.score = finalScore;
-
 
         document.getElementById('final-time').textContent = document.getElementById('timer-display').textContent;
         document.getElementById('final-score').textContent = gameState.score;
