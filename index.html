@@ -28,12 +28,12 @@
             font-family: var(--font-sans);
             display: flex;
             justify-content: center;
-            align-items: center;
+            align-items: flex-start; /* Changed from center to allow scrolling from top */
             min-height: 100vh;
             margin: 0;
             padding: 1rem;
             box-sizing: border-box;
-            overflow: hidden;
+            overflow-y: auto; /* Changed from hidden to auto to allow scrolling */
         }
 
         /* Game Container */
@@ -44,6 +44,7 @@
             gap: 1rem;
             width: 100%;
             max-width: 1000px;
+            margin-bottom: 2rem; /* Add some space at the bottom for scrolling */
         }
 
         #canvas-wrapper {
@@ -289,6 +290,7 @@
             cursor: pointer;
             transition: background-color 0.2s, transform 0.2s;
             width: 100%;
+            touch-action: manipulation; /* Improve touch response on mobile */
         }
 
         .modal-buttons button:hover, button.primary-btn:hover {
@@ -362,6 +364,7 @@
             align-items: center;
             gap: 0.5rem;
             margin-top: 1rem;
+            padding-bottom: 2rem; /* Extra padding at bottom */
         }
 
         @media (max-width: 768px) {
@@ -379,10 +382,12 @@
                 width: 60px;
                 height: 60px;
                 font-size: 1.5rem;
+                touch-action: manipulation; /* Prevent zoom on double tap */
             }
             .action-btn {
                  width: 120px;
                  height: 50px;
+                 touch-action: manipulation;
             }
         }
         
@@ -619,106 +624,6 @@ const DATABASE = {
             { q: "What is the Latin word often seen in brackets to indicate an error in a quote?", o: ["sic", "et al.", "ibid."], a: 0, f: "'[sic]' tells the reader that an error or unusual spelling in the quote was part of the original text." },
             { q: "Brackets are different from parentheses because brackets are used...", o: ["by the author of the text", "by the person quoting the text", "for less important information"], a: 1, f: "Brackets show that someone other than the original author has added something to the text." },
         ]
-    },
-    codex: {
-        period: {
-            title: "The Period (.)",
-            description: "The period is a powerful stop sign. It marks the end of a complete thought in a declarative (statement) or imperative (mild command) sentence.",
-            examples: [
-                "Declarative: The dog ran across the yard.",
-                "Imperative: Please close the door.",
-                "Abbreviation: Dr. Smith is here."
-            ]
-        },
-        comma: {
-            title: "The Comma (,)",
-            description: "The comma is used to create pauses and separate ideas in a sentence. It's one of the most versatile marks!",
-            examples: [
-                "In a list: I need milk, eggs, and bread.",
-                "After an intro phrase: After the game, we went for pizza.",
-                "To separate clauses: She is very smart, and she is also very kind."
-            ]
-        },
-        question_mark: {
-            title: "The Question Mark (?)",
-            description: "This mark signals a question. It is used at the end of an interrogative sentence, which asks something directly.",
-            examples: [
-                "Direct Question: What time is it?",
-                "Tag Question: You're coming with us, aren't you?"
-            ]
-        },
-        exclamation_point: {
-            title: "The Exclamation Point (!)",
-            description: "Use this to show strong emotion like excitement, surprise, or anger, or to give a forceful command.",
-            examples: [
-                "Excitement: We won the championship!",
-                "Strong Command: Stop right there!"
-            ]
-        },
-         apostrophe: {
-            title: "The Apostrophe (')",
-            description: "The apostrophe has two main jobs: to show that letters are missing in a contraction, and to show possession or ownership.",
-            examples: [
-                "Contraction: 'don't' (do not), 'it's' (it is)",
-                "Singular Possession: The cat's toy.",
-                "Plural Possession: The cats' toys."
-            ]
-        },
-        quotation_marks: {
-            title: 'Quotation Marks (" ")',
-            description: "These marks are used to show the exact words someone said (a direct quote). They are also used for the titles of short works like poems, songs, and short stories.",
-            examples: [
-                "Direct Quote: The teacher said, \"Please open your books.\"",
-                "Title of a Song: My favorite song is \"Bohemian Rhapsody.\""
-            ]
-        },
-        semicolon: {
-            title: "The Semicolon (;)",
-            description: "The semicolon is like a super-comma. Its main job is to connect two closely related independent clauses (complete sentences) that are not joined by a conjunction like 'and' or 'but'.",
-            examples: [
-                "Connecting Clauses: The sun was setting; the sky turned brilliant orange.",
-                "Complex Lists: We visited Boston, MA; Paris, France; and Rome, Italy."
-            ]
-        },
-        colon: {
-            title: "The Colon (:)",
-            description: "A colon is an introduction. It signals that something important is about to follow, such as a list, a long quotation, or an explanation.",
-            examples: [
-                "Introducing a List: You will need three things: a pencil, paper, and an eraser.",
-                "Explanation: He had one goal in life: to become a great writer."
-            ]
-        },
-        parentheses: {
-            title: "Parentheses ( )",
-            description: "Parentheses are used to enclose extra information that is not essential to the main point of the sentence. It's like a little aside to the reader.",
-            examples: [
-                "Extra Info: The winner of the race (a senior from a nearby high school) was awarded a medal."
-            ]
-        },
-        hyphen: {
-            title: "The Hyphen (-)",
-            description: "The hyphen is a joiner. It's used to connect words together to form compound words or adjectives.",
-            examples: [
-                "Compound Adjective: She is a well-behaved student.",
-                "Compound Numbers: twenty-one, fifty-six"
-            ]
-        },
-        ellipsis: {
-            title: "The Ellipsis (...)",
-            description: "An ellipsis (three dots) shows that words have been omitted from a quotation. It can also be used to show a pause, hesitation, or a thought trailing off.",
-            examples: [
-                "Omitted Words: \"Four score and seven years ago our fathers brought forth... a new nation...\"",
-                "Trailing Thought: I wonder where she could be..."
-            ]
-        },
-        brackets: {
-            title: "Brackets [ ]",
-            description: "Brackets are used to insert your own words into a quotation, usually to add clarification or context. They show that the inserted words were not part of the original quote.",
-            examples: [
-                "Clarification: \"She [the senator] voted against the bill.\"",
-                "Indicating an Error: \"They went to there [sic] house.\""
-            ]
-        }
     }
 };
 
@@ -850,7 +755,7 @@ const World = {
 
         if (levelId === 'ground') {
             const devTrigger = Models.createDevTrigger();
-            devTrigger.position.x = 19 * TILE_SIZE;
+            devTrigger.position.x = 0 * TILE_SIZE;
             devTrigger.position.z = 0 * TILE_SIZE;
             clickableGroup.add(devTrigger);
         }
@@ -980,6 +885,17 @@ const NPC = {
 };
 
 const initialGameState = JSON.parse(JSON.stringify(gameState));
+
+const Game = {
+    reset: () => {
+        gameState = JSON.parse(JSON.stringify(initialGameState));
+        World.init(); 
+        gameState.startTime = Date.now();
+        World.loadLevel('ground');
+        UI.closeModals();
+        UI.update();
+    }
+};
 
 const UI = {
     update: () => {
@@ -1162,6 +1078,8 @@ const UI = {
         document.querySelectorAll('.modal').forEach(m => m.classList.remove('visible'));
     },
     updateUI: () => {
+        if (gameState.player.level === 'boss') return;
+
         const elapsed = Date.now() - gameState.startTime;
         const seconds = Math.floor(elapsed / 1000) % 60;
         const minutes = Math.floor(elapsed / (1000 * 60));
@@ -1213,7 +1131,7 @@ const UI = {
             document.getElementById('best-score').textContent = bestScore;
         }
 
-        const reviewContent = document.getElementById('review-section');
+        const reviewContent = document.getElementById('review-content');
         reviewContent.innerHTML = '';
         if (gameState.wrongAnswers.length === 0) {
             reviewContent.innerHTML = "<p>Amazing! You didn't get a single question wrong. A perfect run!</p>";
@@ -1286,17 +1204,6 @@ const UI = {
             <h4>Examples:</h4>
             ${examplesHtml}
         `;
-    }
-};
-
-const Game = {
-    reset: () => {
-        gameState = JSON.parse(JSON.stringify(initialGameState));
-        World.init(); 
-        gameState.startTime = Date.now();
-        World.loadLevel('ground');
-        UI.closeModals();
-        UI.update();
     }
 };
 
