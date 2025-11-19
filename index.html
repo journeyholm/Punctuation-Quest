@@ -28,12 +28,12 @@
             font-family: var(--font-sans);
             display: flex;
             justify-content: center;
-            align-items: flex-start; /* Changed from center to allow scrolling from top */
+            align-items: flex-start; 
             min-height: 100vh;
             margin: 0;
             padding: 1rem;
             box-sizing: border-box;
-            overflow-y: auto; /* Changed from hidden to auto to allow scrolling */
+            overflow-y: auto; 
         }
 
         /* Game Container */
@@ -44,7 +44,7 @@
             gap: 1rem;
             width: 100%;
             max-width: 1000px;
-            margin-bottom: 2rem; /* Add some space at the bottom for scrolling */
+            margin-bottom: 2rem; 
         }
 
         #canvas-wrapper {
@@ -141,16 +141,16 @@
         
         /* Modal and Dialogue styling */
         .modal {
-            position: absolute;
+            position: fixed; /* Changed from absolute to fixed to cover full screen */
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             background-color: rgba(0, 0, 0, 0.85);
             display: flex;
             justify-content: center;
             align-items: center;
-            z-index: 10;
+            z-index: 1000; /* High z-index to sit on top of everything */
             opacity: 0;
             visibility: hidden;
             transition: opacity 0.3s, visibility 0.3s;
@@ -364,7 +364,7 @@
             align-items: center;
             gap: 0.5rem;
             margin-top: 1rem;
-            padding-bottom: 2rem; /* Extra padding at bottom */
+            padding-bottom: 150px; /* Increased padding to ensure scrollable access */
         }
 
         @media (max-width: 768px) {
@@ -457,6 +457,16 @@
                 </div>
                 <button id="close-codex-button" class="primary-btn" style="position: absolute; bottom: 20px;">Close</button>
             </div>
+            <div id="master-puzzle-modal" class="modal"><div class="modal-content">
+                <div id="grammarlin-sprite-modal">👿</div>
+                <h2>Grammarlin's Final Challenge!</h2>
+                <p>"So, you think you're clever, do you?" Grammarlin taunts. "Fix my masterpiece of chaos if you can!"</p>
+                <p id="puzzle-error-message"></p>
+                <div id="master-puzzle-text"></div>
+                <div class="modal-buttons" style="margin-top: 2rem;">
+                    <button id="submit-puzzle-button" class="primary-btn">Defeat Grammarlin!</button>
+                </div>
+            </div></div>
         </div>
         <div id="game-stats-panel" class="ui-panel">
             <h2>GAME STATS</h2>
@@ -477,7 +487,7 @@ const TOTAL_QUILLS = 9;
 
 const TILE_TYPES = {
     GROUND: 0, WATER: 1, TREE: 2, TOWER: 3, BRIDGE: 4, DOOR: 5,
-    WALL: 6, CLOUD: 7, CHASM: 8, CRYSTAL: 9, GOLDEN_QUILL: 10
+    WALL: 6, CLOUD: 7, CHASM: 8, CRYSTAL: 9, GOLDEN_QUILL: 10, BOSS_FLOOR: 11
 };
 
 const MATERIALS = {
@@ -492,6 +502,7 @@ const MATERIALS = {
     [TILE_TYPES.CLOUD]: new THREE.MeshStandardMaterial({ color: '#ffffff', opacity: 0.9, transparent: true, roughness: 1.0 }),
     [TILE_TYPES.CHASM]: new THREE.MeshLambertMaterial({ color: '#111111' }),
     [TILE_TYPES.CRYSTAL]: new THREE.MeshStandardMaterial({ color: '#9b59b6', roughness: 0.2, transparent: true, opacity: 0.8 }),
+    [TILE_TYPES.BOSS_FLOOR]: new THREE.MeshLambertMaterial({ color: '#4d1a49' }),
     GOLDEN_QUILL: new THREE.MeshStandardMaterial({ color: '#ffd700', emissive: '#ffc400', metalness: 0.8, roughness: 0.2 }),
     DEV_TRIGGER: new THREE.MeshStandardMaterial({ color: 0xff00ff, emissive: 0xaa00aa, transparent: true, opacity: 0 }),
     PLAYER_SKIN: new THREE.MeshLambertMaterial({ color: '#f0c27b' }),
@@ -545,6 +556,18 @@ const DATABASE = {
             ],
             startPos: { x: 2, y: 2 },
             background: 0x483d8b
+        },
+        boss: {
+            map: [
+                [8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+                [8, 11, 11, 11, 11, 11, 11, 11, 11, 8],
+                [8, 11, 11, 11, 11, 11, 11, 11, 11, 8],
+                [8, 11, 11, 11, 11, 11, 11, 11, 11, 8],
+                [8, 11, 11, 11, 11, 11, 11, 11, 11, 8],
+                [8, 8, 8, 8, 8, 8, 8, 8, 8, 8],
+            ],
+            startPos: { x: 4, y: 4 },
+            background: 0x2c003e
         }
     },
     npcs: {
@@ -624,6 +647,30 @@ const DATABASE = {
             { q: "What is the Latin word often seen in brackets to indicate an error in a quote?", o: ["sic", "et al.", "ibid."], a: 0, f: "'[sic]' tells the reader that an error or unusual spelling in the quote was part of the original text." },
             { q: "Brackets are different from parentheses because brackets are used...", o: ["by the author of the text", "by the person quoting the text", "for less important information"], a: 1, f: "Brackets show that someone other than the original author has added something to the text." },
         ]
+    },
+    masterPuzzle: {
+        textParts: [
+            "Grammarlin's final taunt lies before you", " a scrambled mess. ", " Wow", " What a journey it", "s been", "", " he sneered", ". ", " You may have collected all the keys", ", a so called great achievement", ", but can you handle this", " a true test of a punctuation master", " I", " a master of mayhem", " doubt it", "."
+        ],
+        solution: [",", '"', "!", "'", ",", '"', '"', ",", ",", "-", "?", ",", ",", ".", '"'],
+        options: [
+            [',', ';', ':', '.', '-'],
+            ['"', "'", '(', '[', '.'],
+            ['!', '?', '.', ',', ';'],
+            ["'", '"', ',', '-', '.'],
+            [',', '.', ';', ':', '-'],
+            ['"', "'", ')', ']', '.'],
+            ['.', '?', '!', ',', ';'],
+            ['"', "'", '(', '[', '.'],
+            [',', '.', ';', ':', '-'],
+            [',', '.', ';', ':', '-'],
+            ['-', '...', ':', ';', '?'],
+            ['?', '!', '.', ',', ';'],
+            [',', '.', ';', ':', '-'],
+            [',', '.', ';', ':', '-'],
+            ['.', '?', '!', ',', ';'],
+            ['"', "'", ')', ']', '.']
+        ]
     }
 };
 
@@ -640,7 +687,8 @@ let gameState = {
     activeNPC: null,
     gameMode: 'explore',
     elevatorUnlocked: false,
-    currentQuiz: null
+    currentQuiz: null,
+    masterPuzzleCompleted: false
 };
 
 // ===== 3D SETUP =====
@@ -894,6 +942,13 @@ const Game = {
         World.loadLevel('ground');
         UI.closeModals();
         UI.update();
+    },
+    startBossBattle: () => {
+        gameState.player.level = 'boss';
+        World.loadLevel('boss');
+        gameState.gameMode = 'puzzle';
+        UI.update(); // This will show the puzzle modal
+        UI.startMasterPuzzle();
     }
 };
 
@@ -906,17 +961,26 @@ const UI = {
             feedback: 'feedback-modal', 
             won: 'win-modal', 
             modal: 'info-modal',
-            codex: 'codex-modal'
+            codex: 'codex-modal',
+            puzzle: 'master-puzzle-modal'
         }[gameState.gameMode];
 
         const statsPanel = document.getElementById('game-stats-panel');
         const mobileControls = document.getElementById('mobile-controls');
         const topButtons = document.querySelector('.top-ui-buttons');
         
-        statsPanel.style.display = 'block';
-        if(window.innerWidth <= 768) mobileControls.style.display = 'flex';
-        topButtons.style.display = 'flex';
-        if (playerMesh) playerMesh.visible = true;
+        // Hide main UI elements if on boss level, otherwise show them
+        if (gameState.player.level === 'boss') {
+            statsPanel.style.display = 'none';
+            mobileControls.style.display = 'none';
+            topButtons.style.display = 'none';
+            if (playerMesh) playerMesh.visible = false;
+        } else {
+            statsPanel.style.display = 'block';
+            if(window.innerWidth <= 768) mobileControls.style.display = 'flex';
+            topButtons.style.display = 'flex';
+            if (playerMesh) playerMesh.visible = true;
+        }
 
         if (modalId) {
             document.getElementById(modalId).classList.add('visible');
@@ -1092,9 +1156,75 @@ const UI = {
     },
     checkWinCondition: () => {
         if (gameState.completedQuizzes.length >= 12) {
-            UI.winGame();
+             // UI.winGame(); - REMOVE THIS from here
+             // Instead of winning immediately on touch, start the boss battle
+             Game.startBossBattle(); 
         } else {
              UI.showInfo(`The Door of Expression is sealed. You need to pass all 12 quizzes. You have only completed ${gameState.completedQuizzes.length}.`);
+        }
+    },
+    startMasterPuzzle: () => {
+        const puzzle = DATABASE.masterPuzzle;
+        const container = document.getElementById('master-puzzle-text');
+        container.innerHTML = '';
+        
+        let solutionIndex = 0;
+        const puzzleString = `Grammarlin's final taunt lies before you _,_ a scrambled mess. _"_ Wow _!_ What a journey it _'_ s been _,_ _"_ he sneered _._ _"_ You may have collected all the keys _,_ a so called great achievement _,_ but can you handle this _--_ a true test of a punctuation master _?_ I _,_ a master of mayhem _,_ doubt it _._ _"_`;
+        
+        const parts = puzzleString.split(/(_._|--)/g).filter(p => p);
+
+        parts.forEach(part => {
+            if (part.startsWith('_') || part === '--') {
+                 
+                const select = document.createElement('select');
+                select.className = 'puzzle-input';
+                select.dataset.index = solutionIndex;
+
+                const currentOptions = [...DATABASE.masterPuzzle.options[solutionIndex]];
+                 for (let i = currentOptions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [currentOptions[i], currentOptions[j]] = [currentOptions[j], currentOptions[i]];
+                }
+                
+                let optionsHtml = `<option value="">_</option>`;
+                currentOptions.forEach(p => {
+                    optionsHtml += `<option value="${p}">${p}</option>`;
+                });
+                select.innerHTML = optionsHtml;
+                container.appendChild(select);
+                solutionIndex++;
+            } else {
+                 container.appendChild(document.createTextNode(part));
+            }
+        });
+    },
+    submitMasterPuzzle: () => {
+        const inputs = document.querySelectorAll('#master-puzzle-modal .puzzle-input');
+        const solution = DATABASE.masterPuzzle.solution;
+        const errorMessage = document.getElementById('puzzle-error-message');
+        let allCorrect = true;
+
+        inputs.forEach((input, index) => {
+            if (input.value === solution[index]) {
+                input.classList.remove('incorrect');
+            } else {
+                input.classList.add('incorrect');
+                allCorrect = false;
+            }
+        });
+
+        if (allCorrect) {
+            errorMessage.textContent = '';
+            if (gameState.failedQuizzes.length === 0) {
+                 gameState.failedQuizzes.push('master_puzzle_passed_first_try'); 
+            }
+            gameState.masterPuzzleCompleted = true;
+            UI.winGame();
+        } else {
+            if (!gameState.failedQuizzes.includes('master_puzzle_failed')) {
+                gameState.failedQuizzes.push('master_puzzle_failed');
+            }
+            errorMessage.textContent = "Not quite! Grammarlin's chaos still lingers. Check the highlighted marks and try again!";
         }
     },
     winGame: () => {
@@ -1119,6 +1249,7 @@ const UI = {
 
         finalScore = Math.max(Math.round(finalScore), 0);
         gameState.score = finalScore;
+
 
         document.getElementById('final-time').textContent = document.getElementById('timer-display').textContent;
         document.getElementById('final-score').textContent = gameState.score;
@@ -1302,6 +1433,7 @@ function initGame() {
     // Button listeners
     document.getElementById('talk-button').onclick = UI.startQuiz;
     document.getElementById('play-again-button').onclick = Game.reset;
+    document.getElementById('submit-puzzle-button').onclick = UI.submitMasterPuzzle; // Re-added submit listener
     document.getElementById('close-dialogue-button').onclick = UI.closeModals;
     document.getElementById('exit-quiz-button').onclick = UI.closeModals;
     document.getElementById('instructions-button').onclick = () => document.getElementById('instructions-modal').classList.add('visible');
