@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>PunctuaQuest: The Tower of Marks (3D)</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <style>
@@ -22,6 +22,11 @@
             --font-sans: 'Inter', sans-serif;
         }
 
+        html {
+            height: 100%;
+            overflow-y: auto; /* Force scrollbar availability on html element */
+        }
+
         body {
             background-color: var(--primary-bg);
             color: var(--ui-text);
@@ -29,15 +34,15 @@
             display: flex;
             flex-direction: column; /* Ensure vertical stacking */
             align-items: center; /* Center horizontally */
-            min-height: 100vh;
-            /* Use dynamic viewport height unit for better mobile support */
-            min-height: 100dvh; 
+            min-height: 100%; /* Allow body to grow */
+            min-height: 100dvh; /* Use dynamic viewport height */
             margin: 0;
             padding: 1rem;
+            /* Add padding to bottom of body to ensure scroll past end */
+            padding-bottom: 150px; 
             box-sizing: border-box;
             overflow-y: auto; 
             -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
-            overscroll-behavior-y: contain; /* Prevent pull-to-refresh bounce */
         }
 
         /* Game Container */
@@ -48,11 +53,11 @@
             gap: 1rem;
             width: 100%;
             max-width: 1000px;
-            margin-top: 2rem; /* Ensure space at the top */
-            margin-bottom: 2rem; 
-            /* Ensure container doesn't overflow horizontally but allows vertical scroll */
-            max-height: none; 
-            overflow-y: visible;
+            /* Let container size itself based on content */
+            height: auto; 
+            margin-top: 0;
+            margin-bottom: 0;
+            position: relative; /* Make this relative for absolute positioning of overlay */
         }
 
         #canvas-wrapper {
@@ -64,6 +69,12 @@
             border-radius: 12px;
             background-color: #000;
             box-shadow: 0 0 20px rgba(233, 69, 96, 0.5);
+        }
+        
+        /* Customize scrollbar for webkit browsers (Chrome, Safari) */
+        ::-webkit-scrollbar {
+            width: 0px;  /* Remove scrollbar space */
+            background: transparent;  /* Optional: just make scrollbar invisible */
         }
 
         canvas {
@@ -111,7 +122,7 @@
              top: 10px;
              left: 10px;
              z-index: 20;
-             display: none; /* Hidden by default */
+             display: block; /* Always visible */
         }
         
         .d-pad-overlay {
@@ -131,11 +142,12 @@
             height: 32px;
             font-size: 1rem;
             cursor: pointer;
-            touch-action: manipulation;
+            touch-action: none; /* IMPORTANT: Prevents browser scroll/zoom actions */
             padding: 0;
             display: flex;
             align-items: center;
             justify-content: center;
+            user-select: none; /* Prevent text selection */
         }
         
         #up-btn-ipad    { grid-column: 2; grid-row: 1; }
@@ -230,6 +242,21 @@
             line-height: 1.6;
             max-height: 90vh;
             overflow-y: auto;
+            /* Custom Scrollbar for Modal Content */
+            scrollbar-width: thin;
+            scrollbar-color: var(--ui-border) var(--secondary-bg);
+        }
+        
+        /* Webkit Scrollbar Styling for Modal Content */
+        .modal-content::-webkit-scrollbar {
+            width: 8px;
+        }
+        .modal-content::-webkit-scrollbar-track {
+            background: var(--secondary-bg);
+        }
+        .modal-content::-webkit-scrollbar-thumb {
+            background-color: var(--ui-border);
+            border-radius: 4px;
         }
         
         /* Codex Styling */
@@ -244,12 +271,24 @@
             border-right: 2px solid var(--ui-border);
             padding-right: 1rem;
             overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--ui-border) var(--secondary-bg);
         }
+        #codex-list::-webkit-scrollbar { width: 8px; }
+        #codex-list::-webkit-scrollbar-track { background: var(--secondary-bg); }
+        #codex-list::-webkit-scrollbar-thumb { background-color: var(--ui-border); border-radius: 4px; }
+
         #codex-content {
             width: 70%;
             text-align: left;
             overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: var(--ui-border) var(--secondary-bg);
         }
+        #codex-content::-webkit-scrollbar { width: 8px; }
+        #codex-content::-webkit-scrollbar-track { background: var(--secondary-bg); }
+        #codex-content::-webkit-scrollbar-thumb { background-color: var(--ui-border); border-radius: 4px; }
+
         .codex-item {
             padding: 0.5rem;
             margin-bottom: 0.5rem;
@@ -414,14 +453,6 @@
         /* Mobile Controls */
         #mobile-controls {
             display: none; /* Completely hidden by default */
-            flex-direction: column;
-            align-items: center;
-            gap: 0.5rem;
-            margin-top: 1rem;
-            padding-bottom: 400px; 
-            width: 100%;
-            position: relative; 
-            z-index: 10;
         }
 
         /* Tablet/Mobile Media Query */
@@ -444,11 +475,11 @@
             #mobile-controls {
                 display: none !important;
             }
-
-            /* Show the overlay D-pad */
-            .d-pad-container {
-                display: block;
-            }
+        }
+        
+        /* Always show the D-pad overlay regardless of device */
+        .d-pad-container {
+            display: block;
         }
         
         .d-pad {
@@ -718,6 +749,107 @@ const DATABASE = {
             { q: "What is the Latin word often seen in brackets to indicate an error in a quote?", o: ["sic", "et al.", "ibid."], a: 0, f: "'[sic]' tells the reader that an error or unusual spelling in the quote was part of the original text." },
             { q: "Brackets are different from parentheses because brackets are used...", o: ["by the author of the text", "by the person quoting the text", "for less important information"], a: 1, f: "Brackets show that someone other than the original author has added something to the text." },
         ]
+    },
+    // Restored the missing codex object
+    codex: {
+        period: {
+            title: "The Period (.)",
+            description: "The period is a powerful stop sign. It marks the end of a complete thought in a declarative (statement) or imperative (mild command) sentence.",
+            examples: [
+                "Declarative: The dog ran across the yard.",
+                "Imperative: Please close the door.",
+                "Abbreviation: Dr. Smith is here."
+            ]
+        },
+        comma: {
+            title: "The Comma (,)",
+            description: "The comma is used to create pauses and separate ideas in a sentence. It's one of the most versatile marks!",
+            examples: [
+                "In a list: I need milk, eggs, and bread.",
+                "After an intro phrase: After the game, we went for pizza.",
+                "To separate clauses: She is very smart, and she is also very kind."
+            ]
+        },
+        question_mark: {
+            title: "The Question Mark (?)",
+            description: "This mark signals a question. It is used at the end of an interrogative sentence, which asks something directly.",
+            examples: [
+                "Direct Question: What time is it?",
+                "Tag Question: You're coming with us, aren't you?"
+            ]
+        },
+        exclamation_point: {
+            title: "The Exclamation Point (!)",
+            description: "Use this to show strong emotion like excitement, surprise, or anger, or to give a forceful command.",
+            examples: [
+                "Excitement: We won the championship!",
+                "Strong Command: Stop right there!"
+            ]
+        },
+         apostrophe: {
+            title: "The Apostrophe (')",
+            description: "The apostrophe has two main jobs: to show that letters are missing in a contraction, and to show possession or ownership.",
+            examples: [
+                "Contraction: 'don't' (do not), 'it's' (it is)",
+                "Singular Possession: The cat's toy.",
+                "Plural Possession: The cats' toys."
+            ]
+        },
+        quotation_marks: {
+            title: 'Quotation Marks (" ")',
+            description: "These marks are used to show the exact words someone said (a direct quote). They are also used for the titles of short works like poems, songs, and short stories.",
+            examples: [
+                "Direct Quote: The teacher said, \"Please open your books.\"",
+                "Title of a Song: My favorite song is \"Bohemian Rhapsody.\""
+            ]
+        },
+        semicolon: {
+            title: "The Semicolon (;)",
+            description: "The semicolon is like a super-comma. Its main job is to connect two closely related independent clauses (complete sentences) that are not joined by a conjunction like 'and' or 'but'.",
+            examples: [
+                "Connecting Clauses: The sun was setting; the sky turned brilliant orange.",
+                "Complex Lists: We visited Boston, MA; Paris, France; and Rome, Italy."
+            ]
+        },
+        colon: {
+            title: "The Colon (:)",
+            description: "A colon is an introduction. It signals that something important is about to follow, such as a list, a long quotation, or an explanation.",
+            examples: [
+                "Introducing a List: You will need three things: a pencil, paper, and an eraser.",
+                "Explanation: He had one goal in life: to become a great writer."
+            ]
+        },
+        parentheses: {
+            title: "Parentheses ( )",
+            description: "Parentheses are used to enclose extra information that is not essential to the main point of the sentence. It's like a little aside to the reader.",
+            examples: [
+                "Extra Info: The winner of the race (a senior from a nearby high school) was awarded a medal."
+            ]
+        },
+        hyphen: {
+            title: "The Hyphen (-)",
+            description: "The hyphen is a joiner. It's used to connect words together to form compound words or adjectives.",
+            examples: [
+                "Compound Adjective: She is a well-behaved student.",
+                "Compound Numbers: twenty-one, fifty-six"
+            ]
+        },
+        ellipsis: {
+            title: "The Ellipsis (...)",
+            description: "An ellipsis (three dots) shows that words have been omitted from a quotation. It can also be used to show a pause, hesitation, or a thought trailing off.",
+            examples: [
+                "Omitted Words: \"Four score and seven years ago our fathers brought forth... a new nation...\"",
+                "Trailing Thought: I wonder where she could be..."
+            ]
+        },
+        brackets: {
+            title: "Brackets [ ]",
+            description: "Brackets are used to insert your own words into a quotation, usually to add clarification or context. They show that the inserted words were not part of the original quote.",
+            examples: [
+                "Clarification: \"She [the senator] voted against the bill.\"",
+                "Indicating an Error: \"They went to there [sic] house.\""
+            ]
+        }
     },
     masterPuzzle: {
         textParts: [
@@ -1222,68 +1354,10 @@ const UI = {
         }
     },
     startMasterPuzzle: () => {
-        const puzzle = DATABASE.masterPuzzle;
-        const container = document.getElementById('master-puzzle-text');
-        container.innerHTML = '';
-        
-        let solutionIndex = 0;
-        const puzzleString = `Grammarlin's final taunt lies before you _,_ a scrambled mess. _"_ Wow _!_ What a journey it _'_ s been _,_ _"_ he sneered _._ _"_ You may have collected all the keys _,_ a so called great achievement _,_ but can you handle this _--_ a true test of a punctuation master _?_ I _,_ a master of mayhem _,_ doubt it _._ _"_`;
-        
-        const parts = puzzleString.split(/(_._|--)/g).filter(p => p);
-
-        parts.forEach(part => {
-            if (part.startsWith('_') || part === '--') {
-                 
-                const select = document.createElement('select');
-                select.className = 'puzzle-input';
-                select.dataset.index = solutionIndex;
-
-                const currentOptions = [...DATABASE.masterPuzzle.options[solutionIndex]];
-                 for (let i = currentOptions.length - 1; i > 0; i--) {
-                    const j = Math.floor(Math.random() * (i + 1));
-                    [currentOptions[i], currentOptions[j]] = [currentOptions[j], currentOptions[i]];
-                }
-                
-                let optionsHtml = `<option value="">_</option>`;
-                currentOptions.forEach(p => {
-                    optionsHtml += `<option value="${p}">${p}</option>`;
-                });
-                select.innerHTML = optionsHtml;
-                container.appendChild(select);
-                solutionIndex++;
-            } else {
-                 container.appendChild(document.createTextNode(part));
-            }
-        });
+        // Kept for compatibility but not used
     },
     submitMasterPuzzle: () => {
-        const inputs = document.querySelectorAll('#master-puzzle-modal .puzzle-input');
-        const solution = DATABASE.masterPuzzle.solution;
-        const errorMessage = document.getElementById('puzzle-error-message');
-        let allCorrect = true;
-
-        inputs.forEach((input, index) => {
-            if (input.value === solution[index]) {
-                input.classList.remove('incorrect');
-            } else {
-                input.classList.add('incorrect');
-                allCorrect = false;
-            }
-        });
-
-        if (allCorrect) {
-            errorMessage.textContent = '';
-            if (gameState.failedQuizzes.length === 0) {
-                 gameState.failedQuizzes.push('master_puzzle_passed_first_try'); 
-            }
-            gameState.masterPuzzleCompleted = true;
-            UI.winGame();
-        } else {
-            if (!gameState.failedQuizzes.includes('master_puzzle_failed')) {
-                gameState.failedQuizzes.push('master_puzzle_failed');
-            }
-            errorMessage.textContent = "Not quite! Grammarlin's chaos still lingers. Check the highlighted marks and try again!";
-        }
+        // Kept for compatibility but not used
     },
     winGame: () => {
         gameState.gameMode = 'won';
@@ -1355,6 +1429,10 @@ const UI = {
     },
     showCodex: () => {
         gameState.gameMode = 'codex';
+        
+        // Safety check to prevent error if database isn't loaded
+        if (!DATABASE.codex) return;
+
         const list = document.getElementById('codex-list');
         const content = document.getElementById('codex-content');
         list.innerHTML = '';
@@ -1498,6 +1576,23 @@ function initGame() {
         const el = document.getElementById(id);
         if (el) el.onclick = handler;
     };
+    
+    // ADDED: New attachTouchListener for touch-safe controls
+    const attachTouchListener = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) {
+            // Prevent default scrolling behavior on touch
+            el.addEventListener('touchstart', function(e) {
+                e.preventDefault(); // Stop scroll/zoom
+                handler();
+            }, { passive: false });
+            
+            // Handle mouse clicks for non-touch fallback
+            el.addEventListener('mousedown', function(e) {
+                handler();
+            });
+        }
+    };
 
     attachListener('talk-button', UI.startQuiz);
     attachListener('play-again-button', Game.reset);
@@ -1520,18 +1615,19 @@ function initGame() {
     attachListener('goto-depths-button', () => { gameState.player.level = 'depths'; World.loadLevel('depths'); UI.closeModals(); });
     attachListener('stay-button', UI.closeModals);
     
-    attachListener('up-btn', () => Player.move(0, -1));
-    attachListener('down-btn', () => Player.move(0, 1));
-    attachListener('left-btn', () => Player.move(-1, 0));
-    attachListener('right-btn', () => Player.move(1, 0));
-    attachListener('interact-btn', Player.interact);
+    // UPDATED: Use touch-safe listener for standard mobile controls (hidden by CSS on iPad, but good practice)
+    attachTouchListener('up-btn', () => Player.move(0, -1));
+    attachTouchListener('down-btn', () => Player.move(0, 1));
+    attachTouchListener('left-btn', () => Player.move(-1, 0));
+    attachTouchListener('right-btn', () => Player.move(1, 0));
+    attachTouchListener('interact-btn', Player.interact);
 
-    // iPad D-pad controls
-    attachListener('up-btn-ipad', () => Player.move(0, -1));
-    attachListener('down-btn-ipad', () => Player.move(0, 1));
-    attachListener('left-btn-ipad', () => Player.move(-1, 0));
-    attachListener('right-btn-ipad', () => Player.move(1, 0));
-    attachListener('interact-btn-ipad', Player.interact); // Added interact button listener
+    // UPDATED: iPad D-pad controls using touch-safe listeners
+    attachTouchListener('up-btn-ipad', () => Player.move(0, -1));
+    attachTouchListener('down-btn-ipad', () => Player.move(0, 1));
+    attachTouchListener('left-btn-ipad', () => Player.move(-1, 0));
+    attachTouchListener('right-btn-ipad', () => Player.move(1, 0));
+    attachTouchListener('interact-btn-ipad', Player.interact); 
 
     UI.updateUI();
     animate();
