@@ -28,14 +28,16 @@
             font-family: var(--font-sans);
             display: flex;
             flex-direction: column; /* Ensure vertical stacking */
-            justify-content: flex-start; /* Start content at the top */
             align-items: center; /* Center horizontally */
             min-height: 100vh;
+            /* Use dynamic viewport height unit for better mobile support */
+            min-height: 100dvh; 
             margin: 0;
             padding: 1rem;
             box-sizing: border-box;
             overflow-y: auto; 
             -webkit-overflow-scrolling: touch; /* Smooth scrolling on iOS */
+            overscroll-behavior-y: contain; /* Prevent pull-to-refresh bounce */
         }
 
         /* Game Container */
@@ -46,6 +48,7 @@
             gap: 1rem;
             width: 100%;
             max-width: 1000px;
+            margin-top: 2rem; /* Ensure space at the top */
             margin-bottom: 2rem; 
             /* Ensure container doesn't overflow horizontally but allows vertical scroll */
             max-height: none; 
@@ -101,6 +104,52 @@
             font-size: 1.2rem;
             cursor: pointer;
         }
+        
+        /* D-pad Overlay Styles */
+        .d-pad-container {
+             position: absolute;
+             top: 10px;
+             left: 10px;
+             z-index: 20;
+             display: none; /* Hidden by default */
+        }
+        
+        .d-pad-overlay {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(4, 1fr); /* Added row for Interact button */
+            gap: 2px;
+            width: 100px; /* Smaller width */
+        }
+        
+        .d-pad-overlay button {
+            background-color: rgba(15, 52, 96, 0.5); /* More transparent */
+            border: 1px solid var(--ui-border); /* Thinner border */
+            color: white;
+            border-radius: 6px;
+            width: 32px; /* Smaller buttons */
+            height: 32px;
+            font-size: 1rem;
+            cursor: pointer;
+            touch-action: manipulation;
+            padding: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #up-btn-ipad    { grid-column: 2; grid-row: 1; }
+        #left-btn-ipad  { grid-column: 1; grid-row: 2; }
+        #right-btn-ipad { grid-column: 3; grid-row: 2; }
+        #down-btn-ipad  { grid-column: 2; grid-row: 3; }
+        #interact-btn-ipad { 
+            grid-column: 1 / span 3; 
+            grid-row: 4; 
+            width: 100% !important; /* Override fixed width */
+            margin-top: 4px;
+            font-size: 0.8rem !important;
+        }
+
 
         /* UI Panels */
         .ui-panel {
@@ -364,19 +413,19 @@
 
         /* Mobile Controls */
         #mobile-controls {
-            display: none;
+            display: none; /* Completely hidden by default */
             flex-direction: column;
             align-items: center;
             gap: 0.5rem;
             margin-top: 1rem;
-            padding-bottom: 350px; /* Even MORE padding to ensure scrollable access */
+            padding-bottom: 400px; 
             width: 100%;
-            /* Ensure controls stay within view when scrolling */
             position: relative; 
             z-index: 10;
         }
 
-        @media (max-width: 768px) {
+        /* Tablet/Mobile Media Query */
+        @media (max-width: 1024px), (hover: none) and (pointer: coarse) {
             body {
                 height: auto;
                 padding: 0.5rem;
@@ -390,19 +439,15 @@
                 /* Ensure container grows with content */
                 margin-bottom: 50px; 
             }
+            
+            /* Force hide bottom controls for iPad */
             #mobile-controls {
-                display: flex;
+                display: none !important;
             }
-            .d-pad button {
-                width: 60px;
-                height: 60px;
-                font-size: 1.5rem;
-                touch-action: manipulation; /* Prevent zoom on double tap */
-            }
-            .action-btn {
-                 width: 120px;
-                 height: 50px;
-                 touch-action: manipulation;
+
+            /* Show the overlay D-pad */
+            .d-pad-container {
+                display: block;
             }
         }
         
@@ -438,6 +483,17 @@
             <div class="top-ui-buttons">
                 <button id="codex-button" class="top-ui-button">Grammar Codex</button>
                 <button id="instructions-button" class="top-ui-button">How to Play</button>
+            </div>
+
+            <!-- iPad D-pad Overlay -->
+            <div class="d-pad-container">
+                <div class="d-pad-overlay">
+                    <button id="up-btn-ipad">▲</button>
+                    <button id="left-btn-ipad">◄</button>
+                    <button id="right-btn-ipad">►</button>
+                    <button id="down-btn-ipad">▼</button>
+                    <button id="interact-btn-ipad">E</button>
+                </div>
             </div>
             
             <!-- All Modals -->
@@ -818,7 +874,7 @@ const World = {
 
         if (levelId === 'ground') {
             const devTrigger = Models.createDevTrigger();
-            devTrigger.position.x = 0 * TILE_SIZE;
+            devTrigger.position.x = 19 * TILE_SIZE;
             devTrigger.position.z = 0 * TILE_SIZE;
             clickableGroup.add(devTrigger);
         }
@@ -959,11 +1015,8 @@ const Game = {
         UI.update();
     },
     startBossBattle: () => {
-        gameState.player.level = 'boss';
-        World.loadLevel('boss');
-        gameState.gameMode = 'puzzle';
-        UI.update(); // This will show the puzzle modal
-        UI.startMasterPuzzle();
+        // No boss battle - directly win
+        UI.winGame();
     }
 };
 
@@ -984,18 +1037,10 @@ const UI = {
         const mobileControls = document.getElementById('mobile-controls');
         const topButtons = document.querySelector('.top-ui-buttons');
         
-        // Hide main UI elements if on boss level, otherwise show them
-        if (gameState.player.level === 'boss') {
-            statsPanel.style.display = 'none';
-            mobileControls.style.display = 'none';
-            topButtons.style.display = 'none';
-            if (playerMesh) playerMesh.visible = false;
-        } else {
-            statsPanel.style.display = 'block';
-            if(window.innerWidth <= 768) mobileControls.style.display = 'flex';
-            topButtons.style.display = 'flex';
-            if (playerMesh) playerMesh.visible = true;
-        }
+        statsPanel.style.display = 'block';
+        if(window.innerWidth <= 1024) mobileControls.style.display = 'flex'; // Adjusted breakpoint
+        topButtons.style.display = 'flex';
+        if (playerMesh) playerMesh.visible = true;
 
         if (modalId) {
             document.getElementById(modalId).classList.add('visible');
@@ -1169,9 +1214,75 @@ const UI = {
     },
     checkWinCondition: () => {
         if (gameState.completedQuizzes.length >= 12) {
-            UI.winGame();
+             // UI.winGame(); - REMOVE THIS from here
+             // Instead of winning immediately on touch, start the boss battle
+             Game.startBossBattle(); 
         } else {
              UI.showInfo(`The Door of Expression is sealed. You need to pass all 12 quizzes. You have only completed ${gameState.completedQuizzes.length}.`);
+        }
+    },
+    startMasterPuzzle: () => {
+        const puzzle = DATABASE.masterPuzzle;
+        const container = document.getElementById('master-puzzle-text');
+        container.innerHTML = '';
+        
+        let solutionIndex = 0;
+        const puzzleString = `Grammarlin's final taunt lies before you _,_ a scrambled mess. _"_ Wow _!_ What a journey it _'_ s been _,_ _"_ he sneered _._ _"_ You may have collected all the keys _,_ a so called great achievement _,_ but can you handle this _--_ a true test of a punctuation master _?_ I _,_ a master of mayhem _,_ doubt it _._ _"_`;
+        
+        const parts = puzzleString.split(/(_._|--)/g).filter(p => p);
+
+        parts.forEach(part => {
+            if (part.startsWith('_') || part === '--') {
+                 
+                const select = document.createElement('select');
+                select.className = 'puzzle-input';
+                select.dataset.index = solutionIndex;
+
+                const currentOptions = [...DATABASE.masterPuzzle.options[solutionIndex]];
+                 for (let i = currentOptions.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [currentOptions[i], currentOptions[j]] = [currentOptions[j], currentOptions[i]];
+                }
+                
+                let optionsHtml = `<option value="">_</option>`;
+                currentOptions.forEach(p => {
+                    optionsHtml += `<option value="${p}">${p}</option>`;
+                });
+                select.innerHTML = optionsHtml;
+                container.appendChild(select);
+                solutionIndex++;
+            } else {
+                 container.appendChild(document.createTextNode(part));
+            }
+        });
+    },
+    submitMasterPuzzle: () => {
+        const inputs = document.querySelectorAll('#master-puzzle-modal .puzzle-input');
+        const solution = DATABASE.masterPuzzle.solution;
+        const errorMessage = document.getElementById('puzzle-error-message');
+        let allCorrect = true;
+
+        inputs.forEach((input, index) => {
+            if (input.value === solution[index]) {
+                input.classList.remove('incorrect');
+            } else {
+                input.classList.add('incorrect');
+                allCorrect = false;
+            }
+        });
+
+        if (allCorrect) {
+            errorMessage.textContent = '';
+            if (gameState.failedQuizzes.length === 0) {
+                 gameState.failedQuizzes.push('master_puzzle_passed_first_try'); 
+            }
+            gameState.masterPuzzleCompleted = true;
+            UI.winGame();
+        } else {
+            if (!gameState.failedQuizzes.includes('master_puzzle_failed')) {
+                gameState.failedQuizzes.push('master_puzzle_failed');
+            }
+            errorMessage.textContent = "Not quite! Grammarlin's chaos still lingers. Check the highlighted marks and try again!";
         }
     },
     winGame: () => {
@@ -1315,14 +1426,20 @@ function animate() {
 function initGame() {
     World.init();
     gameState.startTime = Date.now();
+    
+    // ADDED NULL CHECK FOR CANVAS WRAPPER
     const wrapper = document.getElementById('canvas-wrapper');
-    renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
-    renderer.setPixelRatio(window.devicePixelRatio);
-    window.addEventListener('resize', () => {
+    if (wrapper) {
         renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
-        camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
-        camera.updateProjectionMatrix();
-    });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        window.addEventListener('resize', () => {
+            if(wrapper) {
+               renderer.setSize(wrapper.clientWidth, wrapper.clientHeight);
+               camera.aspect = wrapper.clientWidth / wrapper.clientHeight;
+               camera.updateProjectionMatrix();
+            }
+        });
+    }
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
     const hemisphereLight = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6);
@@ -1376,27 +1493,45 @@ function initGame() {
     }
     canvas.addEventListener('click', onCanvasClick);
 
-    // Button listeners
-    document.getElementById('talk-button').onclick = UI.startQuiz;
-    document.getElementById('play-again-button').onclick = Game.reset;
-    document.getElementById('submit-puzzle-button').onclick = UI.submitMasterPuzzle; // Re-added submit listener
-    document.getElementById('close-dialogue-button').onclick = UI.closeModals;
-    document.getElementById('exit-quiz-button').onclick = UI.closeModals;
-    document.getElementById('instructions-button').onclick = () => document.getElementById('instructions-modal').classList.add('visible');
-    document.getElementById('close-instructions-button').onclick = () => document.getElementById('instructions-modal').classList.remove('visible');
-    document.getElementById('codex-button').onclick = UI.showCodex;
-    document.getElementById('close-codex-button').onclick = UI.closeModals;
+    // ADDED NULL CHECKS FOR ALL BUTTONS
+    const attachListener = (id, handler) => {
+        const el = document.getElementById(id);
+        if (el) el.onclick = handler;
+    };
 
-    document.getElementById('goto-ground-button').onclick = () => { gameState.player.level = 'ground'; World.loadLevel('ground'); UI.closeModals(); };
-    document.getElementById('goto-sky-button').onclick = () => { gameState.player.level = 'sky'; World.loadLevel('sky'); UI.closeModals(); };
-    document.getElementById('goto-depths-button').onclick = () => { gameState.player.level = 'depths'; World.loadLevel('depths'); UI.closeModals(); };
-    document.getElementById('stay-button').onclick = UI.closeModals;
+    attachListener('talk-button', UI.startQuiz);
+    attachListener('play-again-button', Game.reset);
+    attachListener('submit-puzzle-button', UI.submitMasterPuzzle);
+    attachListener('close-dialogue-button', UI.closeModals);
+    attachListener('exit-quiz-button', UI.closeModals);
+    attachListener('instructions-button', () => {
+        const el = document.getElementById('instructions-modal');
+        if(el) el.classList.add('visible');
+    });
+    attachListener('close-instructions-button', () => {
+        const el = document.getElementById('instructions-modal');
+        if(el) el.classList.remove('visible');
+    });
+    attachListener('codex-button', UI.showCodex);
+    attachListener('close-codex-button', UI.closeModals);
+
+    attachListener('goto-ground-button', () => { gameState.player.level = 'ground'; World.loadLevel('ground'); UI.closeModals(); });
+    attachListener('goto-sky-button', () => { gameState.player.level = 'sky'; World.loadLevel('sky'); UI.closeModals(); });
+    attachListener('goto-depths-button', () => { gameState.player.level = 'depths'; World.loadLevel('depths'); UI.closeModals(); });
+    attachListener('stay-button', UI.closeModals);
     
-    document.getElementById('up-btn').onclick = () => Player.move(0, -1);
-    document.getElementById('down-btn').onclick = () => Player.move(0, 1);
-    document.getElementById('left-btn').onclick = () => Player.move(-1, 0);
-    document.getElementById('right-btn').onclick = () => Player.move(1, 0);
-    document.getElementById('interact-btn').onclick = Player.interact;
+    attachListener('up-btn', () => Player.move(0, -1));
+    attachListener('down-btn', () => Player.move(0, 1));
+    attachListener('left-btn', () => Player.move(-1, 0));
+    attachListener('right-btn', () => Player.move(1, 0));
+    attachListener('interact-btn', Player.interact);
+
+    // iPad D-pad controls
+    attachListener('up-btn-ipad', () => Player.move(0, -1));
+    attachListener('down-btn-ipad', () => Player.move(0, 1));
+    attachListener('left-btn-ipad', () => Player.move(-1, 0));
+    attachListener('right-btn-ipad', () => Player.move(1, 0));
+    attachListener('interact-btn-ipad', Player.interact); // Added interact button listener
 
     UI.updateUI();
     animate();
